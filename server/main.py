@@ -1,0 +1,167 @@
+"""
+=============================================================
+  HandTalk AI - API Server
+=============================================================
+
+FastAPI server que expone:
+
+  /api/health              GET  - Estado del servidor
+  /api/model/info          GET  - Metadata del modelo ML
+  /api/model/classes       GET  - Clases de senas disponibles
+  /api/model/predict       POST - Predecir sena desde landmarks
+
+
+Iniciar:
+  uvicorn main:app --reload --host 0.0.0.0 --port 8000
+========================================
+"""
+
+from contextlib import asynccontextmanager
+from typing import Optional
+
+import uvicorn
+from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import HTMLResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field
+
+from config import HOST, PORT
+from predictor import predictor
+
+
+# ========================
+# LIFESPAN - carga el modelo al iniciar
+# ========================
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    print("=" * 55)
+    print(" Iniciando servidor...")
+    print("=" * 55)
+    try:
+        predictor.load()
+        print("[OK] Predictor listo.")
+    except FileNotFoundError as e:
+        print(f"[WARN] {e}")
+        print("[WARN] El endpoint /api/model/predict no estara disponible.")
+        print("[WARN] Ejecuta primero: cd ml && python training.py")
+
+    print("=" * 55)
+    yield
+    print("[OK] Servidor detenido.")
+
+
+# ========================
+# APP
+# ========================
+
+app = FastAPI(
+    title="AI API",
+    description="API para clasificacion de lenguaje de senas y envio a Telegram",
+    version="1.0.0",
+    lifespan=lifespan,
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+# ========================
+# SCHEMAS
+# ========================
+
+class PredictRequest(BaseModel):
+    landmarks: list[float] = Field(
+        ...,
+        min_length=63,
+        max_length=63,
+        description=(
+            "63 floats: 21 landmarks de la mano x [x_norm, y_norm, z]. "
+            "Normalizacion: x_norm = lm.x - min_x, y_norm = lm.y - min_y."
+        ),
+        examples=[[0.0] * 63],
+    )
+
+
+class SendMessageRequest(BaseModel):
+    text: str = Field(..., min_length=1, description="Texto del mensaje a enviar")
+    chat_id: Optional[str] = Field(
+        None,
+        description="Chat ID destino. Si es null usa TELEGRAM_CHAT_ID del .env",
+    )
+
+
+# ========================
+# RUTAS - General
+# ========================
+
+@app.get("/api/health", tags=["General"])
+async def health():
+    """Verifica que el servidor este corriendo."""
+    return {
+        "status": "ok",
+        "model_loaded": predictor.is_loaded,
+        "telegram_configured": None,
+    }
+
+
+# ========================
+# RUTAS - Modelo ML
+# ========================
+
+@app.get("/api/model/info", tags=["Modelo"])
+async def model_info():
+    """
+    Retorna metadata del modelo ML cargado:
+    nombre, accuracy, F1, clases y resultados de todos los modelos evaluados.
+    """
+    if not predictor.is_loaded:
+        raise HTTPException(
+            status_code=503,
+            detail="Modelo no disponible. Ejecuta primero: cd ml && python training.py",
+        )
+    return predictor.get_info()
+
+
+@app.get("/api/model/classes", tags=["Modelo"])
+async def model_classes():
+    """Lista las clases de señas que el modelo puede reconocer."""
+    if not predictor.is_loaded:
+        raise HTTPException(status_code=503, detail="Modelo no disponible.")
+    return {"classes": predictor.classes}
+
+
+@app.post("/api/model/predict", tags=["Modelo"])
+async def predict(request: PredictRequest):
+    """
+    Predice la seña a partir de los landmarks normalizados de la mano.
+
+    **Entrada:** 63 floats con los landmarks extraidos por MediaPipe.
+    - 21 landmarks x [x_norm, y_norm, z]
+    - Normalizacion: x_norm = lm.x - min(x), y_norm = lm.y - min(y)
+
+    **Salida:**
+    - `label`      : Sena predicha (ej. "HOLA")
+    - `confidence` : Probabilidad [0.0 - 1.0]
+    - `accepted`   : True si confianza >= umbral configurado
+    - `all_probs`  : Probabilidades de todas las clases
+    """
+    if not predictor.is_loaded:
+        raise HTTPException(status_code=503, detail="Modelo no disponible.")
+    try:
+        result = predictor.predict(request.landmarks)
+        return result
+    except ValueError as e:
+        raise HTTPException(status_code=422, detail=str(e))
+
+# ========================
+# RUNNER
+# ========================
+
+if __name__ == "__main__":
+    uvicorn.run("main:app", host=HOST, port=PORT, reload=True)
