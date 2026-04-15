@@ -1,0 +1,59 @@
+{
+  "mejor_modelo": "KNN",
+  "mejor_f1": 0.9996153822115235,
+  "mejor_accuracy": 0.9996153846153846,
+  "segundo_modelo": "SVM",
+  "segundo_f1": 0.9996153822115235,
+  "segundo_accuracy": 0.9996153846153846,
+  "clases": [
+    "A",
+    "B",
+    "C",
+    "HOLA",
+    "L",
+    "N",
+    "NO",
+    "SI",
+    "U",
+    "V",
+    "W",
+    "X",
+    "Y"
+  ],
+  "espejo": true,
+  "augmentacion": true,
+  "resultados": [
+    {
+      "nombre": "KNN",
+      "accuracy": 0.9996153846153846,
+      "precision": 0.9996172981247609,
+      "recall": 0.9996153846153846,
+      "f1_score": 0.9996153822115235,
+      "tiempo_entrenamiento": 0.01
+    },
+    {
+      "nombre": "SVM",
+      "accuracy": 0.9996153846153846,
+      "precision": 0.9996172981247609,
+      "recall": 0.9996153846153846,
+      "f1_score": 0.9996153822115235,
+      "tiempo_entrenamiento": 85.94
+    },
+    {
+      "nombre": "Random Forest",
+      "accuracy": 0.9984615384615385,
+      "precision": 0.9984615192302884,
+      "recall": 0.9984615384615385,
+      "f1_score": 0.9984605721093448,
+      "tiempo_entrenamiento": 55.43
+    },
+    {
+      "nombre": "Logistic Regression",
+      "accuracy": 0.9984615384615385,
+      "precision": 0.9984710681171446,
+      "recall": 0.9984615384615385,
+      "f1_score": 0.9984615168264275,
+      "tiempo_entrenamiento": 8.0
+    }
+  ]
+}
