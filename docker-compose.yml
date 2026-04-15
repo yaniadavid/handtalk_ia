@@ -1,0 +1,15 @@
+version: '3.8'
+
+services:
+  # Servicio para el Backend (API)
+  api:
+    build:
+      context: ./server  # código y el Dockerfile en esta carpeta
+    container_name: backend_api
+    ports:
+      - "8000:8000"      # Se debe de ajustar el puerto
+    volumes:
+      - ./server:/app
+    environment:
+      - PYTHONUNBUFFERED=1
+
