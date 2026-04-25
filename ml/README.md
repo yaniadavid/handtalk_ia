@@ -14,7 +14,7 @@ pip install -r requirements.txt
 
 ```bash
 venv\Scripts\activate
-python training_final.py
+python training.py
 ```
 
 Genera en `model/`:

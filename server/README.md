@@ -46,4 +46,4 @@ python main.py
 Documentacion interactiva: `http://localhost:8000/docs`
 
 > El modelo debe estar entrenado antes de levantar el servidor.
-> Ejecuta primero `ml/training_final.py`.
+> Ejecuta primero `ml/training.py`.
