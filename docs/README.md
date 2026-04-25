@@ -34,37 +34,10 @@ HandTalk AI es un sistema de reconocimiento de lenguaje de señas basado en land
 
 ## Arquitectura del Sistema
 
-La arquitectura del proyecto es modular y separa claramente la captura de datos, el entrenamiento y el servicio de inferencia.
+El proyecto utiliza una arquitectura modular en capas, organizada para separar las responsabilidades principales del sistema y facilitar su mantenimiento, pruebas y futuras mejoras. La solución se divide en módulos independientes que interactúan entre sí para capturar video en tiempo real, procesar la imagen, extraer características de la mano, realizar la predicción mediante un modelo de Machine Learning y mostrar el resultado al usuario.
 
 ### Diagrama de Componentes
-
-```text
-┌───────────────────────────────────────────────────┐
-│                   HandTalk AI                    │
-└───────────────┬───────────────────┬───────────────┘
-                │                   │
-      ┌─────────▼─────────┐   ┌─────▼─────────────────┐
-      │ Modulo Dataset    │   │ Modulo ML             │
-      │ (dataset/main.py) │   │ (ml/training.py)      │
-      │                   │   │                       │
-      │ - Captura camara  │   │ - Split train/test    │
-      │ - Landmarks (63)  │   │ - Escalado            │
-      │ - CSV + imagenes  │   │ - Augmentation        │
-      └─────────┬─────────┘   │ - Entrena 4 modelos   │
-                │             │ - Exporta artefactos  │
-                │             └─────┬─────────────────┘
-                │                   │
-                └──────────────┬────┘
-                               │
-                      ┌────────▼─────────┐
-                      │ Modulo Server    │
-                      │ (server/main.py) │
-                      │                  │
-                      │ - Carga modelo   │
-                      │ - API REST       │
-                      │ - Swagger /docs  │
-                      └──────────────────┘
-```
+![alt text](image.png)
 
 ### Flujo de Datos
 
@@ -190,18 +163,11 @@ Endpoints actuales:
 - GET /api/model/classes
 - POST /api/model/predict
 
-Swagger:
-
-- http://localhost:8000/docs
 
 ### Modulo de Comunicacion (Telegram)
 
 Existe un servicio implementado en server/telegram_service.py para enviar mensajes por Bot API.
 
-Estado actual:
-
-- El servicio esta disponible a nivel de codigo.
-- No hay endpoint publico en server/main.py que lo exponga directamente.
 
 ### Interfaz de Usuario
 
@@ -210,7 +176,6 @@ El proyecto tiene dos interfaces operativas actuales:
 - Interfaz visual de OpenCV para captura de dataset.
 - Interfaz de documentacion interactiva (Swagger UI) para la API.
 
-Nota: la carpeta client existe, pero por ahora no contiene una interfaz web implementada.
 
 ## Flujo de Trabajo
 
