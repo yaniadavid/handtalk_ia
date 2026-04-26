@@ -22,7 +22,7 @@ def is_finger_down(landmarks, finger_tip, finger_mcp):
 cap = cv2.VideoCapture(0)
 
 with mp_hands.Hands(min_detection_confidence=0.5, min_tracking_confidence=0.5,max_num_hands=2 ) as hands:
-    finger_state= [False] * 6
+    finger_state= [False] * 10
 
     while cap.isOpened():
         ret, frame = cap.read()
@@ -33,20 +33,38 @@ with mp_hands.Hands(min_detection_confidence=0.5, min_tracking_confidence=0.5,ma
         results = hands.process(rgb_frame)
 
         if results.multi_hand_landmarks:
-            for h,  hand_landmarks in enumerate(results.multi_hand_landmarks):
+            for h, hand_landmarks in enumerate(results.multi_hand_landmarks):
                 mp_drawing.draw_landmarks(frame, hand_landmarks, mp_hands.HAND_CONNECTIONS)
 
-                finger_tips =[8,12,16]
-                finger_mcps =[5,9,13]
-                for i in range(3):
-                    finger_index = i + h*3
+                # Obtener si es mano derecha o izquierda
+                hand_label = results.multi_handedness[h].classification[0].label
+                # hand_label será "Right" o "Left"
+                hand_offset = 0 if hand_label == "Left" else 5
+
+                finger_tips = [ 4,8, 12, 16,20]
+                finger_mcps = [3, 5,  9, 13, 17]
+
+                for i in range(5):
+                    finger_index = i + hand_offset  # ahora basado en la mano real
                     if is_finger_down(hand_landmarks.landmark, finger_tips[i], finger_mcps[i]):
                         if not finger_state[finger_index]:
+                            # Puedes usar sounds diferentes por mano si quieres
                             sounds[i].play()
+                            print(f"{'Derecha' if hand_label == 'Right' else 'Izquierda'} - Dedo {i+1} bajó")
+                            if i+1==1:
+                                print("pulgar")
+                            elif i+1==2:
+                                print("indice")
+                            elif i+1==3:
+                                print("medio")
+                            elif i+1==4:
+                                print("anular")
+                            elif i+1==5:
+                                print("meñique")
                             finger_state[finger_index] = True
                     else:
                         finger_state[finger_index] = False
-    
+        
         cv2.imshow('Hand detection', frame)
         if cv2.waitKey(1) & 0xFF == 27:
             break
