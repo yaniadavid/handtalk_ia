@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import Header from './components/Header'
 import CameraPreview from './components/CameraPreview'
 import PredictionCard from './components/PredictionCard'
@@ -6,6 +6,7 @@ import TelegramPanel from './components/TelegramPanel'
 import AdminPanel from './components/AdminPanel'
 import SignsList from './components/SignsList'
 import MessageHistory from './components/MessageHistory'
+import { predecirSena } from './services/api' // Importacion de servicio de conexión
 
 function App() {
   const [cameraActive] = useState(true)
@@ -23,6 +24,28 @@ function App() {
   const handleSaveConfig = (newConfig) => {
     setConfig(newConfig)
   }
+
+  //temp
+  // MediaPipe aquí.
+  // simulacion automática cada 5 segundos
+  useEffect(() => {
+    const intervaloPrueba = setInterval(async () => {
+      // Creamos un array de 63 landmarks como pide backend.
+      const mockLandmarks = new Array(63).fill(0.0).map(() => Math.random() * 0.5);
+      
+      const resultadoAPI = await predecirSena(mockLandmarks);
+      
+      if (resultadoAPI) {
+        // Actualizamos el estado de la vista
+        setPrediction({ 
+          word: resultadoAPI.word, 
+          confidence: resultadoAPI.confidence 
+        });
+      }
+    }, 5000);
+
+    return () => clearInterval(intervaloPrueba);
+  }, []);
 
   return (
     <div className="app">
