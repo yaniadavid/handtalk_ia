@@ -12,7 +12,7 @@ RUN npm install
 # Copiar el código fuente
 COPY . .
 
-# Exponer el puerto de Vite (si usan dev mode local, usa 5173)
+# Exponer el puerto de Vite
 EXPOSE 5173
 
 # Comando para correr en modo desarrollo

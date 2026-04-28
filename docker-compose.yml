@@ -15,7 +15,7 @@ services:
     environment:
       - PYTHONUNBUFFERED=1
 
-  # Servicio para el Frontend (Vista en React/Vite de Yania)
+  # Servicio para Frontend
   frontend:
     build:
       context: ./handtalk
