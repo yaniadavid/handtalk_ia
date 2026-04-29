@@ -1,50 +1,62 @@
-import { useState, useEffect } from 'react'
-import Header from './components/Header'
-import CameraPreview from './components/CameraPreview'
-import PredictionCard from './components/PredictionCard'
-import TelegramPanel from './components/TelegramPanel'
-import AdminPanel from './components/AdminPanel'
-import SignsList from './components/SignsList'
-import MessageHistory from './components/MessageHistory'
-import { predecirSena } from './services/api' // Importacion de servicio de conexión
+import { useState, useEffect, useRef } from "react";
+import Header from "./components/Header";
+import CameraPreview from "./components/CameraPreview";
+import PredictionCard from "./components/PredictionCard";
+import TelegramPanel from "./components/TelegramPanel";
+import AdminPanel from "./components/AdminPanel";
+import SignsList from "./components/SignsList";
+import MessageHistory from "./components/MessageHistory";
+import { predecirSena } from "./services/api"; // Importacion de servicio de conexión
 
 function App() {
-  const [cameraActive] = useState(true)
-  const [prediction, setPrediction] = useState(null)
+  const [cameraActive] = useState(true);
+  const [prediction, setPrediction] = useState(null);
   const [messageHistory, setMessageHistory] = useState([
-    { id: 1, word: 'Hola', confidence: 95, status: 'enviado', time: '10:30' },
-    { id: 2, word: 'Gracias', confidence: 88, status: 'enviado', time: '10:32' },
-  ])
+    { id: 1, word: "Hola", confidence: 95, status: "enviado", time: "10:30" },
+    {
+      id: 2,
+      word: "Gracias",
+      confidence: 88,
+      status: "enviado",
+      time: "10:32",
+    },
+  ]);
   const [config, setConfig] = useState({
     threshold: 70,
     telegramEnabled: true,
-    messageFormat: 'Seña detectada: {palabra}',
-  })
+    messageFormat: "Seña detectada: {palabra}",
+  });
 
   const handleSaveConfig = (newConfig) => {
-    setConfig(newConfig)
-  }
+    setConfig(newConfig);
+  };
 
-  //temp
-  // MediaPipe aquí.
-  // simulacion automática cada 5 segundos
+  // Ref para guardar los landmarks de la cámara sin provocar renders constantes
+  const latestLandmarks = useRef(null);
+
+  const handleLandmarksUpdate = (landmarks) => {
+    latestLandmarks.current = landmarks;
+  };
+
+  // Predecir periódicamente en base a la última captura de la cámara
   useEffect(() => {
-    const intervaloPrueba = setInterval(async () => {
-      // Creamos un array de 63 landmarks como pide backend.
-      const mockLandmarks = new Array(63).fill(0.0).map(() => Math.random() * 0.5);
-      
-      const resultadoAPI = await predecirSena(mockLandmarks);
-      
-      if (resultadoAPI) {
-        // Actualizamos el estado de la vista
-        setPrediction({ 
-          word: resultadoAPI.word, 
-          confidence: resultadoAPI.confidence 
-        });
+    const intervaloPrediccion = setInterval(async () => {
+      if (latestLandmarks.current) {
+        try {
+          const resultadoAPI = await predecirSena(latestLandmarks.current);
+          if (resultadoAPI) {
+            setPrediction({
+              word: resultadoAPI.word,
+              confidence: resultadoAPI.confidence,
+            });
+          }
+        } catch (error) {
+          console.error("Error consultando la API:", error);
+        }
       }
-    }, 5000);
+    }, 1500); // Cambiar predicción a cada 1.5 segundos para mayor fluidez
 
-    return () => clearInterval(intervaloPrueba);
+    return () => clearInterval(intervaloPrediccion);
   }, []);
 
   return (
@@ -52,22 +64,22 @@ function App() {
       <Header />
       <main className="main-content">
         <div className="grid-layout">
-          <CameraPreview isActive={cameraActive} />
+          <CameraPreview
+            isActive={cameraActive}
+            onLandmarksUpdate={handleLandmarksUpdate}
+          />
           <PredictionCard prediction={prediction} />
-          <TelegramPanel 
+          <TelegramPanel
             prediction={prediction}
             enabled={config.telegramEnabled}
           />
           <SignsList />
-          <AdminPanel 
-            config={config} 
-            onSave={handleSaveConfig} 
-          />
+          <AdminPanel config={config} onSave={handleSaveConfig} />
           <MessageHistory messages={messageHistory} />
         </div>
       </main>
     </div>
-  )
+  );
 }
 
-export default App
+export default App;
