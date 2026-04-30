@@ -10,6 +10,23 @@ services:
       - "8000:8000"      # Se debe de ajustar el puerto
     volumes:
       - ./server:/app
+    env_file:
+      - ./server/.env
     environment:
       - PYTHONUNBUFFERED=1
+
+  # Servicio para Frontend
+  frontend:
+    build:
+      context: ./handtalk
+    container_name: frontend_web
+    ports:
+      - "5173:5173"      # Puerto por defecto de Vite
+    volumes:
+      - ./handtalk:/app
+      - /app/node_modules # Evita sobreescribir los módulos de Node instalados
+    env_file:
+      - ./handtalk/.env
+    depends_on:
+      - api              # Espera a que la API esté viva para arrancar
 

@@ -18,7 +18,7 @@ Para obtener el chat_id de un usuario:
 
 import httpx
 from typing import Optional
-from config import TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID
+from config import TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID, TELEGRAM_MOCK_MODE
 
 
 class TelegramService:
@@ -30,12 +30,16 @@ class TelegramService:
         self,
         token: str = TELEGRAM_BOT_TOKEN,
         chat_id: str = TELEGRAM_CHAT_ID,
+        mock_mode: bool = TELEGRAM_MOCK_MODE,
     ):
         self.token = token
         self.chat_id = chat_id
+        self.mock_mode = mock_mode
 
     @property
     def is_configured(self) -> bool:
+        if self.mock_mode:
+            return True
         return bool(self.token and self.chat_id)
 
     def _url(self, method: str) -> str:
@@ -62,13 +66,27 @@ class TelegramService:
             ValueError:  Si el bot no esta configurado.
             httpx.HTTPStatusError: Si la API de Telegram retorna error.
         """
+        target = chat_id or self.chat_id
+
+        if self.mock_mode:
+            # Modo mock para pruebas end-to-end sin dependencia externa.
+            return {
+                "ok": True,
+                "result": {
+                    "message_id": 1,
+                    "chat": {"id": target or "mock-chat", "type": "private"},
+                    "text": text,
+                    "date": 0,
+                },
+                "mock": True,
+            }
+
         if not self.is_configured:
             raise ValueError(
                 "Bot de Telegram no configurado. "
                 "Establece TELEGRAM_BOT_TOKEN y TELEGRAM_CHAT_ID en .env"
             )
 
-        target = chat_id or self.chat_id
         payload = {"chat_id": target, "text": text}
         if parse_mode:
             payload["parse_mode"] = parse_mode
@@ -85,6 +103,18 @@ class TelegramService:
         Returns:
             Respuesta JSON de getMe, o dict con error si no esta configurado.
         """
+        if self.mock_mode:
+            return {
+                "ok": True,
+                "result": {
+                    "id": 0,
+                    "is_bot": True,
+                    "first_name": "Mock HandTalk Bot",
+                    "username": "mock_handtalk_bot",
+                },
+                "mock": True,
+            }
+
         if not self.is_configured:
             return {"ok": False, "error": "Bot no configurado (token o chat_id vacios)"}
 

@@ -27,6 +27,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from config import HOST, PORT
+from telegram_service import telegram
 from predictor import predictor
 
 
@@ -158,6 +159,48 @@ async def predict(request: PredictRequest):
         return result
     except ValueError as e:
         raise HTTPException(status_code=422, detail=str(e))
+
+
+# ========================
+# RUTAS - Telegram
+# ========================
+
+@app.post("/api/telegram/send", tags=["Telegram"])
+async def send_telegram_message(request: SendMessageRequest):
+    """
+    Envia un mensaje de texto a Telegram.
+
+    **Entrada:**
+    - `text`    : Texto del mensaje (soporta HTML)
+    - `chat_id` : (opcional) Chat destino. Si es null usa TELEGRAM_CHAT_ID del .env
+
+    **Salida:**
+    - `ok`   : True si se envió exitosamente
+    - `error`: Mensaje de error si falla
+    """
+    try:
+        response = await telegram.send_message(
+            text=request.text,
+            chat_id=request.chat_id
+        )
+        return {"ok": response.get("ok", False), "result": response}
+    except ValueError as e:
+        raise HTTPException(status_code=503, detail=str(e))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error Telegram: {str(e)}")
+
+
+@app.get("/api/telegram/test", tags=["Telegram"])
+async def test_telegram():
+    """
+    Verifica que el bot de Telegram este configurado y activo.
+    """
+    try:
+        response = await telegram.get_bot_info()
+        return response
+    except Exception as e:
+        return {"ok": False, "error": str(e)}
+
 
 # ========================
 # RUNNER
