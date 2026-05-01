@@ -32,3 +32,20 @@
   font-weight: 500;
   color: var(--text-primary);
 }
+
+.sign-badge-new {
+  font-size: 0.65rem;
+  font-weight: 600;
+  color: #166534;
+  background: #dcfce7;
+  padding: 0.1rem 0.35rem;
+  border-radius: 4px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.signs-loading {
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+  padding: 0.5rem 0;
+}

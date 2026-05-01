@@ -4,6 +4,7 @@
   "mejor_f1": 1.0,
   "clases": [
     "A",
+    "AMAZE",
     "B",
     "C",
     "HOLA",
@@ -15,8 +16,9 @@
     "V",
     "W",
     "X",
-    "Y"
+    "Y",
+    "YANIA"
   ],
-  "muestras_total": 13000,
-  "entrenado_en": "2026-05-01T21:21:47.902205"
+  "muestras_total": 14000,
+  "entrenado_en": "2026-05-01T21:44:03.585905"
 }
