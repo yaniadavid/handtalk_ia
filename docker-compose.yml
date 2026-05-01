@@ -11,6 +11,7 @@ services:
     volumes:
       - ./server:/app
       - ./ml/model:/ml/model
+      - ./dataset/dataset:/app/dataset:ro
     env_file:
       - ./server/.env
     environment:

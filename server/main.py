@@ -30,6 +30,7 @@ from config import HOST, PORT
 from telegram_service import telegram
 from predictor import predictor
 from signs_router import router as signs_router
+from train_router import router as train_router
 
 
 # ========================
@@ -73,6 +74,7 @@ app.add_middleware(
 )
 
 app.include_router(signs_router)
+app.include_router(train_router)
 
 
 # ========================
