@@ -22,13 +22,14 @@ from typing import Optional
 import uvicorn
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import HTMLResponse
-from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from config import HOST, PORT
 from telegram_service import telegram
 from predictor import predictor
+from signs_router import router as signs_router
+from train_router import router as train_router
+from hand_processor import hand_processor
 
 
 # ========================
@@ -47,6 +48,12 @@ async def lifespan(app: FastAPI):
         print(f"[WARN] {e}")
         print("[WARN] El endpoint /api/model/predict no estara disponible.")
         print("[WARN] Ejecuta primero: cd ml && python training.py")
+
+    try:
+        hand_processor.load()
+    except Exception as e:
+        print(f"[WARN] HandProcessor no disponible: {e}")
+        print("[WARN] El endpoint /api/train/capture no estara disponible.")
 
     print("=" * 55)
     yield
@@ -70,6 +77,9 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+app.include_router(signs_router)
+app.include_router(train_router)
 
 
 # ========================
