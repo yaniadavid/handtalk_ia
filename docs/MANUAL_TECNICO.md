@@ -50,7 +50,7 @@ HandTalk AI es un sistema inteligente de reconocimiento de señas manuales en ti
 4. Los landmarks se normalizan: `x_norm = x - min(x)`, `y_norm = y - min(y)`
 5. Cada 1.5 segundos se envían al backend via `POST /api/model/predict`
 6. El backend carga el modelo y retorna `label`, `confidence`, `accepted`
-7. Si `confidence >= umbral` configurado, se muestra la predicción
+7. Si `confidence >= umbral` configurado, se muestra la predicción-
 8. El usuario acumula señas con ESPACIO y envía a Telegram
 
 ---

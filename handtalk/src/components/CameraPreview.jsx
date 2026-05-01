@@ -190,7 +190,7 @@ function CameraPreview({ isActive, onLandmarksUpdate, onToggle }) {
         <div className={`camera-preview ${isActive ? "active" : ""}`}>
           {isActive && !isLoading ? (
             <>
-              <video ref={videoRef} className="camera-video" autoPlay playsInline muted />
+              <video ref={videoRef} className="camera-video" autoPlay playsInline muted style={{ transform: 'scaleX(-1)' }}  />
               <div className="camera-live-badge">
                 <div className="camera-indicator"></div>
                 <span>En vivo</span>

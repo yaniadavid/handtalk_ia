@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import StatusBadge from './StatusBadge'
 import './TelegramPanel.css'
 
-function TelegramPanel({ prediction, enabled, onMessageSent }) {
+function TelegramPanel({ prediction, enabled, onMessageSent,  messageFormat }) {
   const [status, setStatus] = useState('pendiente')
   const [mensaje, setMensaje] = useState('')  // ← caja de texto editable
   const telegramChatId = (import.meta.env.VITE_TELEGRAM_CHAT_ID ?? '').trim()
@@ -11,10 +11,13 @@ function TelegramPanel({ prediction, enabled, onMessageSent }) {
   useEffect(() => {
     const handleKeyDown = (e) => {
       // ESPACIO = agregar seña actual al mensaje
-      if (e.code === 'Space' && prediction?.word) {
-        e.preventDefault() // evita scroll de página
-        setMensaje(prev => prev ? prev + ' ' + prediction.word : prediction.word)
-      }
+     if (e.code === 'Space' && prediction?.word) {
+      e.preventDefault()
+      const palabraFormateada = messageFormat
+        ? messageFormat.replace("{palabra}", prediction.word)
+        : prediction.word
+      setMensaje(prev => prev ? prev + ' ' + palabraFormateada : palabraFormateada)
+    }
       // BACKSPACE = borrar última palabra
       if (e.code === 'Backspace') {
         setMensaje(prev => {
@@ -26,7 +29,7 @@ function TelegramPanel({ prediction, enabled, onMessageSent }) {
     }
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [prediction])
+  }, [prediction,messageFormat])
 
   const handleSendTelegram = async () => {
     if (!enabled || !mensaje.trim()) return
@@ -76,14 +79,14 @@ function TelegramPanel({ prediction, enabled, onMessageSent }) {
             Mensaje — ESPACIO para agregar seña, BACKSPACE para borrar
           </span>
           {/* Caja editable */}
-          <textarea
-            className="telegram-preview"
-            value={mensaje}
-            onChange={(e) => setMensaje(e.target.value)}
-            placeholder="Haz una seña y presiona ESPACIO..."
-            rows={3}
-            style={{ width: '100%', resize: 'none', fontFamily: 'inherit' }}
-          />
+        <textarea
+          className="telegram-preview"
+          value={mensaje}
+          readOnly
+          placeholder="Haz una seña y presiona ESPACIO..."
+          rows={3}
+          style={{ width: '100%', resize: 'none', fontFamily: 'inherit' }}
+        />
         </div>
         <button
           className="btn btn-primary telegram-btn"

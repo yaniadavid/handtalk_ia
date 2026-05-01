@@ -99,6 +99,7 @@ function App() {
               (!prediction || prediction.confidence >= config.threshold)
             }
             onMessageSent={handleMessageSent}
+            messageFormat={config.messageFormat} 
           />
           <SignsList />
           <AdminPanel config={config} onSave={handleSaveConfig} />
