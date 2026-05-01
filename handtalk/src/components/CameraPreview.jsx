@@ -107,17 +107,21 @@ function CameraPreview({ isActive, onLandmarksUpdate, onToggle }) {
           const minY = Math.min(...yVals);
 
           const flatNormalized = [];
-          const flatRaw = [];
+     
 
           for (let i = 0; i < hand.length; i++) {
             flatNormalized.push(hand[i].x - minX, hand[i].y - minY, hand[i].z);
-            flatRaw.push(hand[i].x, hand[i].y, hand[i].z);
+            
           }
 
           if (onLandmarksUpdate) {
             onLandmarksUpdate(flatNormalized); // ambos al App.jsx
           }
         }
+              else {
+        // No hay mano — limpiar predicción
+        if (onLandmarksUpdate) onLandmarksUpdate(null, null);
+      }
       }
       requestRef.current = requestAnimationFrame(processFrame);
     };
@@ -190,7 +194,7 @@ function CameraPreview({ isActive, onLandmarksUpdate, onToggle }) {
         <div className={`camera-preview ${isActive ? "active" : ""}`}>
           {isActive && !isLoading ? (
             <>
-              <video ref={videoRef} className="camera-video" autoPlay playsInline muted style={{ transform: 'scaleX(-1)' }}  />
+              <video ref={videoRef} className="camera-video" autoPlay playsInline muted   style={{ transform: 'scaleX(-1)' }}  />
               <div className="camera-live-badge">
                 <div className="camera-indicator"></div>
                 <span>En vivo</span>

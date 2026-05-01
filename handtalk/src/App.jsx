@@ -21,13 +21,13 @@ function App() {
     messageFormat: "Seña detectada: {palabra}",
   });
 
-  // Refs para landmarks — normalized para el modelo, raw para reglas manuales
   const latestLandmarks = useRef(null);
 
 
-  const handleLandmarksUpdate = (normalized, raw) => {
-    latestLandmarks.current = normalized;
-  };
+ const handleLandmarksUpdate = (normalized) => {
+  latestLandmarks.current = normalized;
+  if (!normalized) setPrediction(null); // ← limpiar si no hay mano
+};
   // ← aquí, después de handleLandmarksUpdate
   useEffect(() => {
     if (!cameraActive) {
@@ -64,7 +64,7 @@ function App() {
         try {
           const resultadoAPI = await predecirSena(
             latestLandmarks.current,
-         // pasamos raw también
+    
           );
           if (resultadoAPI && resultadoAPI.confidence >= config.threshold) {
             setPrediction({
