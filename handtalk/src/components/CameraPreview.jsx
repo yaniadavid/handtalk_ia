@@ -3,7 +3,7 @@ import { HandLandmarker, FilesetResolver } from "@mediapipe/tasks-vision";
 import StatusBadge from "./StatusBadge";
 import "./CameraPreview.css";
 
-function CameraPreview({ isActive, onLandmarksUpdate }) {
+function CameraPreview({ isActive, onLandmarksUpdate,onToggle }) {
   const videoRef = useRef(null);
   const streamRef = useRef(null);
   const requestRef = useRef(null);
@@ -153,6 +153,12 @@ function CameraPreview({ isActive, onLandmarksUpdate }) {
         Cámara
         <StatusBadge status={isActive ? "activo" : "detenido"} />
       </div>
+  
+      <button onClick={onToggle} className="camera-toggle-btn"
+         style={{ backgroundColor: isActive ? '#ef4444' : '#22c55e' }}>
+
+        {isActive ? "⏹ Detener cámara" : "▶ Iniciar cámara"}
+      </button>
       <div className="camera-container">
         <div className={`camera-preview ${isActive ? "active" : ""}`}>
           {isActive && !isLoading ? (

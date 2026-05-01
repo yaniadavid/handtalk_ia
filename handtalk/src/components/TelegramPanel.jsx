@@ -1,26 +1,40 @@
-import { useState } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import StatusBadge from './StatusBadge'
 import './TelegramPanel.css'
 
-function TelegramPanel({ prediction, enabled }) {
+function TelegramPanel({ prediction, enabled, onMessageSent }) {
   const [status, setStatus] = useState('pendiente')
+  const [mensaje, setMensaje] = useState('')  // ← caja de texto editable
   const telegramChatId = (import.meta.env.VITE_TELEGRAM_CHAT_ID ?? '').trim()
-  const message = prediction
-    ? `Seña detectada: ${prediction.word} (${prediction.confidence}%)`
-    : 'Mensaje de prueba desde frontend'
+
+  // Escuchar ESPACIO y BACKSPACE globalmente
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      // ESPACIO = agregar seña actual al mensaje
+      if (e.code === 'Space' && prediction?.word) {
+        e.preventDefault() // evita scroll de página
+        setMensaje(prev => prev ? prev + ' ' + prediction.word : prediction.word)
+      }
+      // BACKSPACE = borrar última palabra
+      if (e.code === 'Backspace') {
+        setMensaje(prev => {
+          const palabras = prev.trim().split(' ')
+          palabras.pop()
+          return palabras.join(' ')
+        })
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [prediction])
 
   const handleSendTelegram = async () => {
-    if (!enabled) return
+    if (!enabled || !mensaje.trim()) return
     if (!telegramChatId) {
       setStatus('error')
-      console.error('Falta VITE_TELEGRAM_CHAT_ID en frontend/.env')
       setTimeout(() => setStatus('pendiente'), 3000)
       return
     }
-
-    const textToSend = prediction
-      ? `<b>Seña detectada:</b> ${prediction.word}\n<b>Confianza:</b> ${prediction.confidence}%`
-      : '<b>HandTalk:</b> Mensaje de prueba desde frontend'
 
     setStatus('enviando')
 
@@ -28,24 +42,23 @@ function TelegramPanel({ prediction, enabled }) {
       const response = await fetch('http://localhost:8000/api/telegram/send', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          text: textToSend,
-          chat_id: telegramChatId,
-        }),
+        body: JSON.stringify({ text: mensaje, chat_id: telegramChatId }),
       })
 
       const result = await response.json()
 
       if (result.ok) {
         setStatus('enviado')
+        if (onMessageSent && prediction) {
+          onMessageSent(prediction.word, prediction.confidence)
+        }
+        setMensaje('') // limpiar después de enviar
         setTimeout(() => setStatus('pendiente'), 2000)
       } else {
         setStatus('error')
-        console.error('Error Telegram:', result.result)
         setTimeout(() => setStatus('pendiente'), 3000)
       }
     } catch (error) {
-      console.error('Error:', error)
       setStatus('error')
       setTimeout(() => setStatus('pendiente'), 3000)
     }
@@ -59,22 +72,28 @@ function TelegramPanel({ prediction, enabled }) {
       </div>
       <div className="telegram-content">
         <div className="telegram-message">
-          <span className="telegram-label">Mensaje</span>
-          <div className="telegram-preview">
-            {message || 'Sin mensaje'}
-          </div>
+          <span className="telegram-label">
+            Mensaje — ESPACIO para agregar seña, BACKSPACE para borrar
+          </span>
+          {/* Caja editable */}
+          <textarea
+            className="telegram-preview"
+            value={mensaje}
+            onChange={(e) => setMensaje(e.target.value)}
+            placeholder="Haz una seña y presiona ESPACIO..."
+            rows={3}
+            style={{ width: '100%', resize: 'none', fontFamily: 'inherit' }}
+          />
         </div>
         <button
           className="btn btn-primary telegram-btn"
           onClick={handleSendTelegram}
-          disabled={!enabled || status === 'enviando' || !telegramChatId}
+          disabled={!enabled || status === 'enviando' || !telegramChatId || !mensaje.trim()}
         >
-          {status === 'enviando' ? ' Enviando...' : ' Enviar a Telegram'}
+          {status === 'enviando' ? '⏳ Enviando...' : '✈ Enviar a Telegram'}
         </button>
         {!enabled && <span className="telegram-disabled">Telegram desactivado</span>}
-        {!telegramChatId && (
-          <span className="telegram-disabled">Configura VITE_TELEGRAM_CHAT_ID para enviar mensajes</span>
-        )}
+        {!telegramChatId && <span className="telegram-disabled">Configura VITE_TELEGRAM_CHAT_ID</span>}
         {status === 'error' && <span className="telegram-error">Error al enviar</span>}
       </div>
     </div>

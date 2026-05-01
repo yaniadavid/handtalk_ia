@@ -9,24 +9,31 @@ import MessageHistory from "./components/MessageHistory";
 import { predecirSena } from "./services/api"; // Importacion de servicio de conexión
 
 function App() {
-  const [cameraActive] = useState(true);
+  const [cameraActive, setCameraActive] = useState(true);
   const [prediction, setPrediction] = useState(null);
-  const [messageHistory, setMessageHistory] = useState([
-    { id: 1, word: "Hola", confidence: 95, status: "enviado", time: "10:30" },
-    {
-      id: 2,
-      word: "Gracias",
-      confidence: 88,
-      status: "enviado",
-      time: "10:32",
-    },
-  ]);
+  const [messageHistory, setMessageHistory] = useState(() => {
+  const saved = localStorage.getItem('handtalk-history');
+  return saved ? JSON.parse(saved) : [];
+  });
   const [config, setConfig] = useState({
     threshold: 70,
     telegramEnabled: true,
     messageFormat: "Seña detectada: {palabra}",
   });
-
+  const handleMessageSent = (word, confidence) => {
+  const newEntry = {
+    id: Date.now(),
+    word,
+    confidence,
+    status: 'enviado',
+    time: new Date().toLocaleTimeString('es-GT', { hour: '2-digit', minute: '2-digit' })
+  };
+  setMessageHistory(prev => {
+    const updated = [newEntry, ...prev].slice(0, 20); // máximo 20
+    localStorage.setItem('handtalk-history', JSON.stringify(updated));
+    return updated;
+  });
+};
   const handleSaveConfig = (newConfig) => {
     setConfig(newConfig);
   };
@@ -44,7 +51,7 @@ function App() {
       if (latestLandmarks.current) {
         try {
           const resultadoAPI = await predecirSena(latestLandmarks.current);
-          if (resultadoAPI) {
+          if (resultadoAPI && resultadoAPI.confidence >= config.threshold) {
             setPrediction({
               word: resultadoAPI.word,
               confidence: resultadoAPI.confidence,
@@ -67,11 +74,13 @@ function App() {
           <CameraPreview
             isActive={cameraActive}
             onLandmarksUpdate={handleLandmarksUpdate}
+            onToggle={() => setCameraActive(!cameraActive)} 
           />
           <PredictionCard prediction={prediction} />
-          <TelegramPanel
+         <TelegramPanel
             prediction={prediction}
-            enabled={config.telegramEnabled}
+            enabled={config.telegramEnabled && (!prediction || prediction.confidence >= config.threshold)}
+            onMessageSent={handleMessageSent}
           />
           <SignsList />
           <AdminPanel config={config} onSave={handleSaveConfig} />
