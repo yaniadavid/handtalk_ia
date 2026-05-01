@@ -42,7 +42,7 @@ function TelegramPanel({ prediction, enabled, onMessageSent,  messageFormat }) {
     setStatus('enviando')
 
     try {
-      const response = await fetch('http://localhost:8000/api/telegram/send', {
+      const response = await fetch('/api/telegram/send', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ text: mensaje, chat_id: telegramChatId }),

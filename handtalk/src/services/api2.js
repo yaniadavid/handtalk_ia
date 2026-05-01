@@ -1,6 +1,6 @@
 import { detectarManual } from './handRules';
 
-const API_URL = "http://localhost:8000/api/model/predict";
+const API_URL = "/api/model/predict";
 
 export async function predecirSena(landmarks, rawLandmarks) {
   try {
