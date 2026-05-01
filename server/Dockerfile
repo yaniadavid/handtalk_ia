@@ -1,5 +1,12 @@
 FROM python:3.10-slim
 
+# Dependencias de sistema necesarias para opencv y mediapipe
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libglib2.0-0 \
+    libxcb1 \
+    libgl1 \
+    && rm -rf /var/lib/apt/lists/*
+
 # Establecer el directorio de trabajo dentro del contenedor
 WORKDIR /app
 

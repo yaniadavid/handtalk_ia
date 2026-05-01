@@ -54,6 +54,13 @@ def _flat(mat):
     return mat.flatten().tolist()
 
 
+def _mirror_x(mat):
+    """Invierte coordenadas X alrededor del máximo (simula mano contraria)."""
+    out = mat.copy()
+    out[:, 0] = mat[:, 0].max() - mat[:, 0]
+    return out
+
+
 def _aug_noise(mat, rng):
     noise = rng.normal(0, _AUG_NOISE_STD, mat.shape).astype(np.float32)
     noise[:, 2] = 0
@@ -82,6 +89,46 @@ def _aug_translate(mat, rng):
     out[:, 0] += rng.uniform(*_AUG_TRANS_RANGE)
     out[:, 1] += rng.uniform(*_AUG_TRANS_RANGE)
     return out
+
+
+def _balancear(X: np.ndarray, y: np.ndarray, seed: int = 42) -> tuple[np.ndarray, np.ndarray]:
+    """
+    Oversampling de clases minoritarias mediante augmentación hasta igualar
+    la clase mayoritaria. Garantiza que KNN no favorezca clases con más muestras.
+
+    Ejemplo: original=1000 muestras, nueva_seña=200 → genera 800 extras para la nueva.
+    """
+    rng = np.random.default_rng(seed)
+    funcs = [_aug_noise, _aug_scale, _aug_rotate, _aug_translate]
+
+    classes, counts = np.unique(y, return_counts=True)
+    target = int(counts.max())
+
+    X_out, y_out = [X], [y]
+
+    for cls, n in zip(classes, counts):
+        if n >= target:
+            continue
+
+        needed = target - n
+        X_cls  = X[y == cls]
+        batch  = []
+
+        while len(batch) < needed:
+            row = X_cls[rng.integers(0, n)]
+            mat = _mat(row)
+            n_funcs = rng.integers(1, len(funcs) + 1)
+            for idx in rng.choice(len(funcs), size=n_funcs, replace=False):
+                mat = funcs[idx](mat, rng)
+            batch.append(_flat(mat))
+
+        X_out.append(np.array(batch, dtype=np.float32))
+        y_out.append(np.full(needed, cls))
+
+    X_final = np.vstack(X_out)
+    y_final = np.concatenate(y_out)
+    idx = rng.permutation(len(X_final))
+    return X_final[idx], y_final[idx]
 
 
 def _augmentar(X, y, seed=42):
@@ -286,15 +333,21 @@ def _train_pipeline():
                 f"Muestras insuficientes (mín {MIN_SAMPLES_PER_CLASS}): {', '.join(insuficientes)}"
             )
 
-        _set_status(message=f"Escalando y augmentando {len(X)} muestras de {len(clases)} clases...")
-
         encoder = LabelEncoder()
         y_enc = encoder.fit_transform(y)
 
-        scaler = StandardScaler().fit(X)
-        X_sc = scaler.transform(X)
+        # Agregar copias espejadas (igual que training.py original: simula mano contraria)
+        _set_status(message=f"Agregando espejo a {len(X)} muestras de {len(clases)} clases...")
+        X_esp = np.array([_flat(_mirror_x(_mat(r))) for r in X], dtype=np.float32)
+        X_all = np.vstack([X, X_esp])
+        y_all = np.concatenate([y_enc, y_enc])
 
-        X_aug, y_aug = _augmentar(X_sc, y_enc)
+        _set_status(message=f"Escalando {len(X_all)} muestras (originales + espejo)...")
+        scaler = StandardScaler().fit(X_all)
+        X_sc  = scaler.transform(X_all)
+
+        _set_status(message=f"Augmentando {len(X_sc)} muestras...")
+        X_aug, y_aug = _augmentar(X_sc, y_all)
 
         _set_status(message=f"Entrenando KNN con {len(X_aug)} muestras augmentadas...")
 
@@ -303,8 +356,8 @@ def _train_pipeline():
 
         # Métricas en datos sin augmentar
         y_pred = model.predict(X_sc)
-        acc = float(accuracy_score(y_enc, y_pred))
-        f1  = float(f1_score(y_enc, y_pred, average="weighted", zero_division=0))
+        acc = float(accuracy_score(y_all, y_pred))
+        f1  = float(f1_score(y_all, y_pred, average="weighted", zero_division=0))
 
         # Guardar
         os.makedirs(MODEL_DIR, exist_ok=True)
