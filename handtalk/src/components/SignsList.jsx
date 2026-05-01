@@ -1,5 +1,7 @@
 import './SignsList.css'
 
+
+// En SignsList.jsx
 const availableSigns = [
   { id: 1, name: 'Hola', emoji: '' },
   { id: 2, name: 'Gracias', emoji: '' },
@@ -7,7 +9,6 @@ const availableSigns = [
   { id: 4, name: 'Sí', emoji: '' },
   { id: 5, name: 'No', emoji: '' },
 ]
-
 function SignsList() {
   return (
     <div className="card signs-card">

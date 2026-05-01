@@ -3,7 +3,7 @@ import { HandLandmarker, FilesetResolver } from "@mediapipe/tasks-vision";
 import StatusBadge from "./StatusBadge";
 import "./CameraPreview.css";
 
-function CameraPreview({ isActive, onLandmarksUpdate,onToggle }) {
+function CameraPreview({ isActive, onLandmarksUpdate, onToggle }) {
   const videoRef = useRef(null);
   const streamRef = useRef(null);
   const requestRef = useRef(null);
@@ -36,53 +36,86 @@ function CameraPreview({ isActive, onLandmarksUpdate,onToggle }) {
       }
     };
     initMediaPipe();
-    return () => {
-      active = false;
-    };
+    return () => { active = false; };
   }, []);
+
+  // Reconectar si el video se suspende
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video || !isActive) return;
+    const handleVideoStall = () => {
+      if (streamRef.current) {
+        video.srcObject = streamRef.current;
+        video.play().catch(console.error);
+      }
+    };
+    video.addEventListener("suspend", handleVideoStall);
+    video.addEventListener("stalled", handleVideoStall);
+    return () => {
+      video.removeEventListener("suspend", handleVideoStall);
+      video.removeEventListener("stalled", handleVideoStall);
+    };
+  }, [isActive]);
+
+  // Reconectar cuando vuelves a la pestaña
+  useEffect(() => {
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "visible" && isActive) {
+        const video = videoRef.current;
+        if (video && video.paused && streamRef.current) {
+          video.srcObject = streamRef.current;
+          video.play().catch(console.error);
+        }
+      }
+    };
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    return () => document.removeEventListener("visibilitychange", handleVisibilityChange);
+  }, [isActive]);
 
   useEffect(() => {
     const stopCurrentStream = () => {
-      if (requestRef.current) {
-        cancelAnimationFrame(requestRef.current);
-      }
-      if (streamRef.current) {
-        streamRef.current.getTracks().forEach((track) => track.stop());
-        streamRef.current = null;
-      }
-      if (videoRef.current) {
-        videoRef.current.srcObject = null;
-      }
-    };
-
+    if (requestRef.current) {
+      cancelAnimationFrame(requestRef.current);
+      requestRef.current = null; // ← agrega el null
+    }
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
+    }
+    if (videoRef.current) {
+      videoRef.current.srcObject = null;
+    }
+  };
     let lastVideoTime = -1;
-    const processFrame = () => {
-      const video = videoRef.current;
-      if (
-        video &&
-        handLandmarkerRef.current &&
-        video.currentTime !== lastVideoTime
-      ) {
-        lastVideoTime = video.currentTime;
-        const results = handLandmarkerRef.current.detectForVideo(
-          video,
-          performance.now(),
-        );
 
-        // Si detecta manos, pasa los landmarks a App.jsx
+    const processFrame = () => {
+      if (!streamRef.current) {
+        return; // detener el loop si no hay stream
+      }
+      const video = videoRef.current;
+      if (video && handLandmarkerRef.current && video.currentTime !== lastVideoTime) {
+        lastVideoTime = video.currentTime;
+        const results = handLandmarkerRef.current.detectForVideo(video, performance.now());
+
         if (results.landmarks && results.landmarks.length > 0) {
           const hand = results.landmarks[0];
+
+          // Landmarks normalizados para el modelo
           const xVals = hand.map(lm => lm.x);
           const yVals = hand.map(lm => lm.y);
           const minX = Math.min(...xVals);
           const minY = Math.min(...yVals);
 
-          const flatLandmarks = [];
+          const flatNormalized = [];
+          const flatRaw = [];
+
           for (let i = 0; i < hand.length; i++) {
-            flatLandmarks.push(hand[i].x - minX, hand[i].y - minY, hand[i].z);
+            flatNormalized.push(hand[i].x - minX, hand[i].y - minY, hand[i].z);
+            flatRaw.push(hand[i].x, hand[i].y, hand[i].z);
           }
+
           if (onLandmarksUpdate) {
-            onLandmarksUpdate(flatLandmarks);
+            onLandmarksUpdate(flatNormalized); // ambos al App.jsx
           }
         }
       }
@@ -108,22 +141,19 @@ function CameraPreview({ isActive, onLandmarksUpdate,onToggle }) {
 
       try {
         stopCurrentStream();
-
         const stream = await navigator.mediaDevices.getUserMedia({
-          video: {
-            facingMode: "user",
-          },
+          video: { facingMode: "user" },
           audio: false,
         });
-
         streamRef.current = stream;
-
         if (videoRef.current) {
           videoRef.current.srcObject = stream;
           videoRef.current.onloadedmetadata = async () => {
-            await videoRef.current.play();
-            requestRef.current = requestAnimationFrame(processFrame);
-          };
+          await videoRef.current.play();
+          // Cancelar cualquier loop anterior antes de iniciar uno nuevo
+          if (requestRef.current) cancelAnimationFrame(requestRef.current);
+          requestRef.current = requestAnimationFrame(processFrame);
+};
         }
       } catch (err) {
         const message =
@@ -132,7 +162,6 @@ function CameraPreview({ isActive, onLandmarksUpdate,onToggle }) {
             : err?.name === "NotFoundError"
               ? "No se encontro una camara disponible en este dispositivo."
               : "No fue posible iniciar la camara.";
-
         setError(message);
         stopCurrentStream();
       } finally {
@@ -141,10 +170,7 @@ function CameraPreview({ isActive, onLandmarksUpdate,onToggle }) {
     };
 
     startCamera();
-
-    return () => {
-      stopCurrentStream();
-    };
+    return () => { stopCurrentStream(); };
   }, [isActive]);
 
   return (
@@ -153,23 +179,18 @@ function CameraPreview({ isActive, onLandmarksUpdate,onToggle }) {
         Cámara
         <StatusBadge status={isActive ? "activo" : "detenido"} />
       </div>
-  
-      <button onClick={onToggle} className="camera-toggle-btn"
-         style={{ backgroundColor: isActive ? '#ef4444' : '#22c55e' }}>
-
+      <button
+        onClick={onToggle}
+        className="camera-toggle-btn"
+        style={{ backgroundColor: isActive ? "#ef4444" : "#22c55e" }}
+      >
         {isActive ? "⏹ Detener cámara" : "▶ Iniciar cámara"}
       </button>
       <div className="camera-container">
         <div className={`camera-preview ${isActive ? "active" : ""}`}>
           {isActive && !isLoading ? (
             <>
-              <video
-                ref={videoRef}
-                className="camera-video"
-                autoPlay
-                playsInline
-                muted
-              />
+              <video ref={videoRef} className="camera-video" autoPlay playsInline muted />
               <div className="camera-live-badge">
                 <div className="camera-indicator"></div>
                 <span>En vivo</span>
