@@ -1,5 +1,5 @@
-const BASE_CATALOG = "http://localhost:8000/api/signs";
-const BASE_TRAIN   = "http://localhost:8000/api/train";
+const BASE_CATALOG = "/api/signs";
+const BASE_TRAIN   = "/api/train";
 
 // ── Catálogo (metadata) ───────────────────────────────────────────────────────
 
