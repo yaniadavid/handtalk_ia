@@ -72,9 +72,14 @@ function CameraPreview({ isActive, onLandmarksUpdate }) {
         // Si detecta manos, pasa los landmarks a App.jsx
         if (results.landmarks && results.landmarks.length > 0) {
           const hand = results.landmarks[0];
+          const xVals = hand.map(lm => lm.x);
+          const yVals = hand.map(lm => lm.y);
+          const minX = Math.min(...xVals);
+          const minY = Math.min(...yVals);
+
           const flatLandmarks = [];
           for (let i = 0; i < hand.length; i++) {
-            flatLandmarks.push(hand[i].x, hand[i].y, hand[i].z);
+            flatLandmarks.push(hand[i].x - minX, hand[i].y - minY, hand[i].z);
           }
           if (onLandmarksUpdate) {
             onLandmarksUpdate(flatLandmarks);

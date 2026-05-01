@@ -9,12 +9,14 @@ const API_URL = "http://localhost:8000/api/model/predict";
  */
 export async function predecirSena(landmarks) {
   try {
+    console.log("Landmarks:", landmarks.slice(0, 6));
     const respuesta = await fetch(API_URL, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
       },
       // Backend espera: class PredictRequest(BaseModel): landmarks: list[float]
+    
       body: JSON.stringify({ landmarks: landmarks }),
     });
 
@@ -36,4 +38,5 @@ export async function predecirSena(landmarks) {
     console.error("Error al comunicarse con la API de predicción:", error);
     return null; //null si hubo error
   }
+  
 }
