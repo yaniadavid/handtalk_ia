@@ -109,6 +109,28 @@ async def capture_sample(
     }
 
 
+@router.post("/reset", status_code=202)
+def reset_to_original():
+    """
+    Elimina todas las muestras extra y las señas borradas,
+    luego reentrena usando únicamente el dataset original.
+    Equivale a volver al modelo inicial.
+    """
+    # Vaciar extra.csv
+    trainer._init_extra()
+    with open(trainer.EXTRA_DATASET, "w", encoding="utf-8") as f:
+        f.write(trainer.EXTRA_HEADER)
+
+    # Vaciar deleted.json
+    trainer._save_deleted(set())
+
+    started = trainer.start_training()
+    if not started:
+        raise HTTPException(status_code=409, detail="Ya hay un entrenamiento en curso.")
+
+    return {"message": "Reset iniciado. El modelo volverá a los valores originales."}
+
+
 @router.post("/run", status_code=202)
 def run_training():
     """
