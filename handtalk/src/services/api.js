@@ -1,4 +1,4 @@
-const API_URL = "http://localhost:8000/api/model/predict";
+const API_URL = "https://136.119.160.52.nip.io/api/model/predict";
 
 export async function predecirSena(landmarks) {
   try {
