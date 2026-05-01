@@ -15,7 +15,7 @@ export async function predecirSena(landmarks) {
     if (datos.accepted) {
       return {
         word: datos.label,
-        confidence: Math.round(datos.confidence * 100),
+        confidence: parseFloat((datos.confidence * 100).toFixed(2)),
         accepted: true,
         all_probs: datos.all_probs
       };

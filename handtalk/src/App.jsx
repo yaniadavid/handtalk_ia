@@ -39,10 +39,10 @@ function App() {
     setConfig(newConfig);
   };
 
-  const handleMessageSent = (word, confidence) => {
+  const handleMessageSent = (text, confidence) => {
     const newEntry = {
       id: Date.now(),
-      word,
+      word: text,
       confidence,
       status: "enviado",
       time: new Date().toLocaleTimeString("es-GT", {

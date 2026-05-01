@@ -52,8 +52,8 @@ function TelegramPanel({ prediction, enabled, onMessageSent,  messageFormat }) {
 
       if (result.ok) {
         setStatus('enviado')
-        if (onMessageSent && prediction) {
-          onMessageSent(prediction.word, prediction.confidence)
+        if (onMessageSent) {
+          onMessageSent(mensaje, prediction?.confidence ?? 100)
         }
         setMensaje('') // limpiar después de enviar
         setTimeout(() => setStatus('pendiente'), 2000)

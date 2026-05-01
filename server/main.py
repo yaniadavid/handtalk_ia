@@ -29,6 +29,7 @@ from pydantic import BaseModel, Field
 from config import HOST, PORT
 from telegram_service import telegram
 from predictor import predictor
+from signs_router import router as signs_router
 
 
 # ========================
@@ -70,6 +71,8 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+app.include_router(signs_router)
 
 
 # ========================

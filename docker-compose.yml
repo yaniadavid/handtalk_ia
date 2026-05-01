@@ -10,6 +10,7 @@ services:
       - "8000:8000"      # Se debe de ajustar el puerto
     volumes:
       - ./server:/app
+      - ./ml/model:/ml/model
     env_file:
       - ./server/.env
     environment:
