@@ -38,13 +38,153 @@ El proyecto utiliza una arquitectura modular en capas, organizada para separar l
 
 ### Diagrama de Componentes
 ![alt text](image.png)
+Perfecto, ahora tengo todo. Aquí está la sección para el manual:
 
-### Flujo de Datos
+## Flujo de Datos
+1. El navegador accede a la cámara con `getUserMedia`
+2. MediaPipe Tasks (JavaScript) detecta la mano en cada frame
+3. Se extraen 21 landmarks (63 floats: x, y, z por punto)
+4. Los landmarks se normalizan: `x_norm = x - min(x)`, `y_norm = y - min(y)`
+5. Cada 1.5 segundos se envían al backend via `POST /api/model/predict`
+6. El backend carga el modelo y retorna `label`, `confidence`, `accepted`
+7. Si `confidence >= umbral` configurado, se muestra la predicción-
+8. El usuario acumula señas con ESPACIO y envía a Telegram
+![Descripción de la imagen](/docs/arquitecturasistema.png)
+---
 
-1. El modulo de dataset detecta la mano y extrae 21 landmarks.
-2. Cada muestra se transforma en 63 valores [x, y, z] normalizados y se guarda en CSV.
-3. El modulo de entrenamiento consume el CSV, entrena modelos y guarda artefactos en ml/model.
-4. El servidor carga los artefactos y responde predicciones via /api/model/predict.
+## Modelo de Machine Learning
+
+### Algoritmo seleccionado: K-Nearest Neighbors (KNN)
+
+El sistema evaluó cuatro algoritmos de clasificación y seleccionó automáticamente el de mejor desempeño. KNN fue elegido por obtener el mayor accuracy con el menor tiempo de entrenamiento.
+
+### Comparativa de modelos evaluados
+
+| Modelo | Accuracy | F1-Score | Tiempo entrenamiento |
+|---|---|---|---|
+| **KNN**  | 99.96% | 99.96% | 0.01s |
+| SVM | 99.96% | 99.96% | 85.94s |
+| Random Forest | 99.85% | 99.85% | 55.43s |
+| Logistic Regression | 99.85% | 99.85% | 8.00s |
+
+KNN y SVM obtuvieron exactamente el mismo accuracy y F1-Score, pero KNN fue seleccionado por su tiempo de entrenamiento significativamente menor (0.01s vs 85.94s).
+
+### Features (características de entrada)
+
+Cada muestra consiste en **63 valores numéricos** correspondientes a los 21 landmarks de la mano detectados por MediaPipe:
+
+- 21 puntos × 3 coordenadas (x, y, z) = 63 features
+- **x_norm** = x - min(x) — normalizado por posición horizontal
+- **y_norm** = y - min(y) — normalizado por posición vertical
+- **z** — profundidad relativa, sin modificar
+
+Esta normalización hace el modelo invariante a la posición de la mano en la imagen.
+
+### Técnicas de aumento de datos
+
+El dataset fue enriquecido con dos técnicas:
+- **Espejo (mirroring):** cada muestra se duplicó generando su reflejo horizontal, permitiendo reconocer señas con ambas manos
+- **Aumentación de datos:** se generaron variaciones de cada muestra para mejorar la robustez del modelo
+
+### Clases reconocidas (13 clases)
+
+`A, B, C, HOLA, L, N, NO, SI, U, V, W, X, Y`
+
+### Pipeline de predicción
+
+```
+landmarks raw (cámara)
+    → normalización (restar min_x, min_y)
+    → StandardScaler (scaler.pkl)
+    → KNN.predict()
+    → LabelEncoder.inverse_transform()
+    → { label, confidence }
+```
+Perfecto, ahora tengo todo. Aquí está la sección:
+
+---
+
+## Proceso de Entrenamiento
+
+### Recolección del Dataset (`dataset/main.py`)
+
+El dataset fue recolectado manualmente por el equipo usando la cámara web. El script `main.py` abre una ventana con la cámara en tiempo real y permite capturar muestras de cada seña de forma interactiva.
+
+**Proceso de captura:**
+1. Se selecciona la seña con las teclas numéricas (1-13)
+2. El operador posiciona la mano frente a la cámara
+3. Se presiona `S` para iniciar la captura automática
+4. MediaPipe detecta la mano y extrae los 21 landmarks por frame
+5. Se capturan **1,000 muestras por clase** automáticamente
+6. El script pausa al completar cada clase y guarda en CSV
+
+**Parámetros de detección durante captura:**
+- Confianza mínima de detección: 90%
+- Confianza mínima de tracking: 70%
+- Solo 1 mano por frame
+
+### Formato del Dataset
+
+Los datos se guardan en `dataset/data.csv` con el siguiente formato:
+
+```
+label, x0, y0, z0, x1, y1, z1, ..., x20, y20, z20
+A, 0.0, 0.0, -0.08, 0.12, 0.03, ...
+```
+
+Cada fila representa una muestra con 64 columnas — 1 etiqueta + 63 features (21 landmarks × 3 coordenadas).
+
+### Normalización de landmarks
+
+Antes de guardar cada muestra, los landmarks se normalizan para que el modelo sea invariante a la posición de la mano en la imagen:
+
+```python
+x_norm = lm.x - min(x_vals)
+y_norm = lm.y - min(y_vals)
+z = lm.z  # sin modificar
+```
+
+### Aumento de datos
+
+El dataset fue enriquecido con dos técnicas aplicadas durante el entrenamiento:
+- **Espejo (mirroring):** cada muestra se duplica generando su reflejo horizontal, permitiendo reconocer señas independientemente de la mano usada
+- **Aumentación:** se generaron variaciones adicionales por muestra para mejorar robustez
+
+### Entrenamiento y selección del modelo
+
+Se evaluaron 4 algoritmos con validación cruzada:
+
+```
+Dataset → Train/Test split → Entrenamiento × 4 algoritmos
+       → Comparar accuracy y F1 → Seleccionar mejor modelo
+       → Guardar model.pkl + scaler.pkl + label_encoder.pkl + metrics.json
+```
+
+El modelo ganador (**KNN**) y todos los artefactos se guardan en `dataset/model_test/`.
+
+### Scripts utilizados
+
+| Script | Función |
+|---|---|
+| `main.py` | Recolección interactiva del dataset con cámara |
+| `parche.py` | Corrige bug de MediaPipe en Windows con Python 3.11 |
+
+> **Nota:** El script de entrenamiento está integrado en el flujo del proyecto. Los artefactos entrenados (`model_test/`) se copian al servidor para ser usados en producción.
+
+---
+### Tecnologías principales
+
+| Tecnología | Uso |
+|---|---|
+| Python 3.11 | Lenguaje principal del backend |
+| FastAPI | Framework del servidor REST |
+| scikit-learn | Entrenamiento y evaluación del modelo ML |
+| MediaPipe (Python) | Detección de manos para recolección de dataset |
+| MediaPipe Tasks (JS) | Detección de manos en tiempo real en el frontend |
+| React + Vite | Interfaz de usuario |
+| Docker | Contenerización del backend |
+| Telegram Bot API | Envío de mensajes |
+
 
 ## Requisitos Tecnicos
 
