@@ -24,6 +24,7 @@ USO:
 
 import os
 import json
+import threading
 import numpy as np
 import joblib
 from config import MODEL_DIR, CONFIDENCE_THRESHOLD
@@ -41,10 +42,11 @@ class SignPredictor:
 
     def __init__(self, model_dir: str = MODEL_DIR):
         self.model_dir = model_dir
-        self.model = None
-        self.encoder = None
-        self.scaler = None
         self.model_info: dict = {}
+        self._lock = threading.Lock()
+        self._model = None
+        self._encoder = None
+        self._scaler = None
         self._loaded = False
 
     def load(self) -> None:
@@ -68,17 +70,26 @@ class SignPredictor:
                 f"Archivos de modelo no encontrados: {', '.join(missing)}"
             )
 
-        self.model = joblib.load(model_path)
-        self.encoder = joblib.load(encoder_path)
-        self.scaler = joblib.load(scaler_path)
+        # Cargar fuera del lock (I/O lento) para no bloquear predicciones
+        model   = joblib.load(model_path)
+        encoder = joblib.load(encoder_path)
+        scaler  = joblib.load(scaler_path)
 
+        model_info: dict = {}
         if os.path.exists(metrics_path):
             with open(metrics_path, "r", encoding="utf-8") as f:
-                self.model_info = json.load(f)
+                model_info = json.load(f)
 
-        self._loaded = True
+        # Swap atómico dentro del lock: nunca hay estado mixto
+        with self._lock:
+            self._model   = model
+            self._encoder = encoder
+            self._scaler  = scaler
+            self.model_info = model_info
+            self._loaded  = True
+
         print(f"[OK] Modelo cargado: {self.model_info.get('mejor_modelo', 'Desconocido')}")
-        print(f"[OK] Clases: {list(self.encoder.classes_)}")
+        print(f"[OK] Clases: {list(self._encoder.classes_)}")
 
     def predict(self, landmarks: list) -> dict:
         """
@@ -98,8 +109,11 @@ class SignPredictor:
               - accepted   (bool)  : True si confianza >= CONFIDENCE_THRESHOLD
               - all_probs  (dict)  : Probabilidades de todas las clases
         """
-        if not self._loaded:
-            raise RuntimeError("Modelo no cargado. Llama a load() primero.")
+        # Capturar referencias atómicamente para que model/encoder/scaler sean consistentes
+        with self._lock:
+            if not self._loaded:
+                raise RuntimeError("Modelo no cargado. Llama a load() primero.")
+            model, encoder, scaler = self._model, self._encoder, self._scaler
 
         if len(landmarks) != 63:
             raise ValueError(
@@ -108,19 +122,19 @@ class SignPredictor:
             )
 
         features = np.array(landmarks, dtype=np.float32).reshape(1, -1)
-        features_scaled = self.scaler.transform(features)
+        features_scaled = scaler.transform(features)
 
-        prediction = self.model.predict(features_scaled)[0]
-        label = self.encoder.inverse_transform([prediction])[0]
+        prediction = model.predict(features_scaled)[0]
+        label = encoder.inverse_transform([prediction])[0]
 
         confidence = 1.0
         all_probs = {}
-        if hasattr(self.model, "predict_proba"):
-            probabilities = self.model.predict_proba(features_scaled)[0]
+        if hasattr(model, "predict_proba"):
+            probabilities = model.predict_proba(features_scaled)[0]
             confidence = float(max(probabilities))
             all_probs = {
                 cls: round(float(p), 4)
-                for cls, p in zip(self.encoder.classes_, probabilities)
+                for cls, p in zip(encoder.classes_, probabilities)
             }
 
         return {
@@ -132,27 +146,32 @@ class SignPredictor:
 
     def get_info(self) -> dict:
         """Retorna metadata del modelo cargado."""
-        if not self._loaded:
-            raise RuntimeError("Modelo no cargado. Llama a load() primero.")
+        with self._lock:
+            if not self._loaded:
+                raise RuntimeError("Modelo no cargado. Llama a load() primero.")
+            classes = list(self._encoder.classes_)
+            info = self.model_info
         return {
-            "model_name": self.model_info.get("mejor_modelo", "Desconocido"),
-            "accuracy": self.model_info.get("mejor_accuracy", 0),
-            "f1_score": self.model_info.get("mejor_f1", 0),
-            "classes": list(self.encoder.classes_),
-            "num_classes": len(self.encoder.classes_),
+            "model_name": info.get("mejor_modelo", "Desconocido"),
+            "accuracy": info.get("mejor_accuracy", 0),
+            "f1_score": info.get("mejor_f1", 0),
+            "classes": classes,
+            "num_classes": len(classes),
             "confidence_threshold": CONFIDENCE_THRESHOLD,
-            "all_results": self.model_info.get("resultados", []),
+            "all_results": info.get("resultados", []),
         }
 
     @property
     def classes(self) -> list:
-        if not self._loaded:
-            raise RuntimeError("Modelo no cargado.")
-        return list(self.encoder.classes_)
+        with self._lock:
+            if not self._loaded:
+                raise RuntimeError("Modelo no cargado.")
+            return list(self._encoder.classes_)
 
     @property
     def is_loaded(self) -> bool:
-        return self._loaded
+        with self._lock:
+            return self._loaded
 
 
 # Instancia global del predictor (cargada al iniciar el servidor)

@@ -4,22 +4,27 @@ Router de entrenamiento dinámico
 Permite agregar y eliminar señas del modelo ML en tiempo real.
 
 Rutas:
-  GET    /api/train/status          - Estado del entrenamiento en curso
-  GET    /api/train/signs           - Señas disponibles (modelo + extras - eliminadas)
-  POST   /api/train/sign            - Agregar muestras de una seña nueva y reentrenar
-  DELETE /api/train/sign/{name}     - Eliminar una seña del modelo y reentrenar
+  GET    /api/train/status              - Estado del entrenamiento en curso
+  GET    /api/train/signs               - Señas disponibles (modelo + extras - eliminadas)
+  POST   /api/train/capture             - Recibe imagen, extrae landmarks y guarda muestra
+  POST   /api/train/run                 - Dispara entrenamiento con muestras ya acumuladas
+  POST   /api/train/sign                - Agregar muestras de landmarks y reentrenar
+  DELETE /api/train/sign/{name}         - Eliminar una seña del modelo y reentrenar
   POST   /api/train/sign/{name}/restore - Restaurar una seña eliminada y reentrenar
 """
 
-import os
 import csv
+import os
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 from pydantic import BaseModel, Field
 
 import trainer
+from hand_processor import hand_processor
 
 router = APIRouter(prefix="/api/train", tags=["Entrenamiento"])
+
+ALLOWED_TYPES = {"image/jpeg", "image/png", "image/webp"}
 
 ORIGINAL_DATASET = "/app/dataset/data.csv"
 
@@ -55,6 +60,80 @@ class AddSignRequest(BaseModel):
 
 
 # ── Rutas ─────────────────────────────────────────────────────────────────────
+
+@router.post("/capture")
+async def capture_sample(
+    name: str = Form(..., description="Nombre de la seña (ej: GRACIAS)"),
+    image: UploadFile = File(..., description="Frame de la cámara en JPEG, PNG o WebP"),
+):
+    """
+    Recibe un frame de cámara, extrae los landmarks con MediaPipe y guarda
+    la muestra en el dataset de entrenamiento.
+
+    - **name**: nombre de la seña que se está capturando
+    - **image**: imagen del frame (JPEG / PNG / WebP)
+
+    Devuelve los 63 landmarks extraídos y el total acumulado para esa seña.
+    No lanza entrenamiento — acumula muestras hasta que llames a `POST /api/train/run`.
+    """
+    if not hand_processor.is_loaded:
+        raise HTTPException(status_code=503, detail="HandProcessor no disponible.")
+
+    if image.content_type not in ALLOWED_TYPES:
+        raise HTTPException(
+            status_code=415,
+            detail=f"Tipo de imagen no soportado: {image.content_type}. Usa JPEG, PNG o WebP.",
+        )
+
+    image_bytes = await image.read()
+    if len(image_bytes) == 0:
+        raise HTTPException(status_code=422, detail="La imagen está vacía.")
+
+    landmarks = hand_processor.extract_landmarks(image_bytes)
+    if landmarks is None:
+        raise HTTPException(status_code=422, detail="No se detectó ninguna mano en la imagen.")
+
+    name = name.strip().upper()
+
+    deleted = trainer.get_deleted()
+    if name in deleted:
+        trainer.remove_from_deleted(name)
+
+    trainer.append_samples(name, [landmarks])
+    total = trainer.count_extra_samples(name)
+
+    return {
+        "sign": name,
+        "landmarks": landmarks,
+        "total_samples": total,
+    }
+
+
+@router.post("/run", status_code=202)
+def run_training():
+    """
+    Dispara el reentrenamiento con todas las muestras ya acumuladas via `/api/train/capture`.
+
+    Úsalo cuando hayas capturado suficientes frames (mínimo 30 por seña nueva)
+    y quieras que el modelo las incorpore. Corre en background.
+    Consulta `/api/train/status` para saber cuándo terminó.
+    """
+    extra = trainer.get_extra_classes()
+    if not extra:
+        raise HTTPException(
+            status_code=409,
+            detail="No hay muestras nuevas acumuladas. Usa POST /api/train/capture primero.",
+        )
+
+    started = trainer.start_training()
+    if not started:
+        raise HTTPException(status_code=409, detail="Ya hay un entrenamiento en curso.")
+
+    return {
+        "message": "Entrenamiento iniciado.",
+        "signs_in_queue": extra,
+    }
+
 
 @router.get("/status")
 def training_status():

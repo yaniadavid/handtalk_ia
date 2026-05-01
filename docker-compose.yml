@@ -12,10 +12,12 @@ services:
       - ./server:/app
       - ./ml/model:/ml/model
       - ./dataset/dataset:/app/dataset:ro
+      - ./ml/hand_landmarker.task:/app/hand_landmarker.task:ro
     env_file:
       - ./server/.env
     environment:
       - PYTHONUNBUFFERED=1
+      - MODEL_DIR=/ml/model
 
   # Servicio para Frontend
   frontend:

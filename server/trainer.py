@@ -17,7 +17,6 @@ import json
 import math
 import os
 import threading
-import time
 from datetime import datetime
 
 import joblib
@@ -30,7 +29,7 @@ from sklearn.metrics import accuracy_score, f1_score
 ORIGINAL_DATASET = "/app/dataset/data.csv"
 EXTRA_DATASET    = "/app/data/extra.csv"
 DELETED_FILE     = "/app/data/deleted.json"
-MODEL_DIR        = os.getenv("MODEL_DIR", "/ml/model")
+MODEL_DIR        = os.getenv("MODEL_DIR", "../ml/model")
 
 MODEL_PATH   = os.path.join(MODEL_DIR, "model.pkl")
 ENCODER_PATH = os.path.join(MODEL_DIR, "label_encoder.pkl")
@@ -344,6 +343,11 @@ def start_training() -> bool:
     with _lock:
         if _status["state"] == "training":
             return False
+        # Reservar el estado dentro del lock para evitar race condition
+        _status["state"] = "training"
+        _status["message"] = "En cola..."
+        _status["started_at"] = datetime.utcnow().isoformat()
+        _status["finished_at"] = None
     _training_thread = threading.Thread(target=_train_pipeline, daemon=True)
     _training_thread.start()
     return True
