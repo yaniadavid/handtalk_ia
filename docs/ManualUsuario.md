@@ -16,12 +16,13 @@ Antes de iniciar, verifique que cuenta con lo siguiente:
 - Conexión a internet si se desea utilizar el envío de mensajes por Telegram.
 
 ## 3. Acceso a la aplicación
+
 1. Si el navegador solicita permisos para utilizar la cámara, presione la opción **Permitir**.
 
 ## 4. Pantalla principal
 
 Al ingresar a la aplicación, podrá visualizar la pantalla principal del sistema. Esta sección permite utilizar la cámara para detectar señas y mostrar el resultado de la predicción.
-![alt text](image-3.png)
+![alt text](Principal.png)
 
 ## 5. Uso del reconocimiento de señas
 
@@ -33,7 +34,8 @@ Al ingresar a la aplicación, podrá visualizar la pantalla principal del sistem
 4. Verifique que la imagen de la cámara se muestre en pantalla.
 5. Coloque su mano frente a la cámara en una posición visible.
 
-![alt text](image-3.png)
+![IniciarCamara](IniciarCam.png)
+![ManoEnCam](ManoCam.png)
 
 ### 5.2 Realizar una seña
 
@@ -51,14 +53,14 @@ Después de realizar una seña, la aplicación mostrará:
 
 Si el nivel de confianza es alto, la predicción puede considerarse válida. Si el nivel de confianza es bajo, se recomienda repetir la seña con mejor iluminación y con la mano más centrada frente a la cámara.
 
-![alt text](image-3.png)
+![alt text](Si.png)
 
 ### 5.4 Detener la cámara
 
 1. Presione el botón **Detener cámara**.
 2. Espere a que la vista de cámara se desactive.
 3. Verifique que el sistema deje de procesar imágenes.
-![alt text](image-3.png)
+   ![alt text](CamDetenida.png)
 
 ## 6. Envío de mensajes a Telegram
 
@@ -72,11 +74,12 @@ La aplicación permite enviar el mensaje detectado a través de un bot de Telegr
 4. Presione el botón **Enviar a Telegram**.
 5. Espere la confirmación del sistema.
 6. Verifique en Telegram que el mensaje haya sido recibido correctamente.
-![alt text](image-3.png)
+   ![alt text](MandarTel.png)
+   ![alt text](SeñalTelegram.png)
 
 # Configuración
 
-Permite modificar ciertos parámetros del sistema. 
+Permite modificar ciertos parámetros del sistema.
 
 ## 1. Configuración del umbral de confianza
 
@@ -88,8 +91,8 @@ El umbral de confianza define el porcentaje mínimo necesario para aceptar una p
 2. Busque la opción **Umbral de confianza**.
 3. Desplace la barra hasta obtener el valor deseado.
 4. Guarde los cambios.
-6. Realice una nueva predicción para comprobar el comportamiento del sistema.
-![alt text](image-3.png)
+5. Realice una nueva predicción para comprobar el comportamiento del sistema.
+   ![alt text](umbral.png)
 
 ## 2. Visualización de señas disponibles
 
@@ -100,7 +103,7 @@ La aplicación puede mostrar una lista de las señas que el modelo es capaz de r
 1. Ingrese a la sección de señas disponibles.
 2. Revise el listado de palabras o clases registradas en el sistema.
 3. Utilice únicamente las señas que aparecen en la lista.
-![alt text](image-3.png)
+   ![alt text](senasDisponibles.png)
 
 ## 3. Configuración del formato del mensaje de Telegram
 
@@ -116,7 +119,9 @@ El sistema puede permitir modificar el formato del mensaje que será enviado a T
 6. Realice una predicción desde la pantalla principal.
 7. Envíe el mensaje a Telegram para validar el nuevo formato.
 
-![alt text](image-3.png)
+![alt text](FormatoMsg.png)
+
+![alt text](image-1.png)
 
 ### 3.2 Ejemplo de formato
 
@@ -148,11 +153,13 @@ El administrador puede habilitar o deshabilitar el envío de mensajes al bot de 
 5. Regrese a la pantalla principal.
 6. Verifique que el sistema no permita enviar mensajes a Telegram.
 
-![alt text](image-3.png)
+![alt text](TelegramApagado.png)
+![alt text](EnviarApagado.png)
 
 Esta función es útil cuando se desea probar el reconocimiento de señas sin enviar mensajes externos.
 
 ## 5. Historial de mensajes enviados
+
 ### 5.1 Consultar historial
 
 1. Ingrese a la sección **Historial**.
@@ -160,7 +167,7 @@ Esta función es útil cuando se desea probar el reconocimiento de señas sin en
 3. Verifique la fecha, hora, palabra detectada y estado del envío.
 4. Utilice esta información para validar el funcionamiento del sistema.
 
-![alt text](image-3.png)
+![alt text](Historial.png)
 
 ## Gestión de Señas
 
@@ -180,7 +187,7 @@ La pantalla **Gestión de Señas** permite administrar las señas registradas en
 4. Revisar la columna **Fuente** para identificar si la seña pertenece al modelo original.
 5. Revisar la columna **Acciones** para conocer las operaciones disponibles sobre cada seña.
 
-![alt text](image-3.png)
+![alt text](GesitonSenas.png)
 
 ### 3. Agregar una nueva seña
 
@@ -188,11 +195,12 @@ La pantalla **Gestión de Señas** permite administrar las señas registradas en
 2. Completar los datos solicitados por el sistema.
 3. Ingresar el nombre de la nueva seña.
 4. Agregar una descripción.
-6. Registrar o cargar las muestras necesarias para la nueva seña.
-7. Guardar la información.
-8. Verificar que la nueva seña aparezca en la tabla **Señas del modelo**.
+5. Registrar o cargar las muestras necesarias para la nueva seña.
+6. Guardar la información.
+7. Verificar que la nueva seña aparezca en la tabla **Señas del modelo**.
 
-![alt text](image-3.png)
+![alt text](NuevaSena.png)
+![alt text](ILoveU.png)
 
 ### 4. Editar una seña existente
 
@@ -203,7 +211,8 @@ La pantalla **Gestión de Señas** permite administrar las señas registradas en
 5. Guardar los cambios realizados.
 6. Confirmar que la información actualizada se muestre correctamente en la tabla.
 
-![alt text](image-3.png)
+![EditA](EditA.png)
+![EditA](AActualizado.png)
 
 ### 5. Eliminar una seña
 
@@ -213,7 +222,7 @@ La pantalla **Gestión de Señas** permite administrar las señas registradas en
 4. Confirmar la eliminación si el sistema muestra un mensaje de confirmación.
 5. Verificar que la seña eliminada ya no aparezca en la tabla.
 
-![alt text](image-3.png)
+![alt text](EliminarILoveU.png)
 
 Se recomienda eliminar una seña únicamente cuando ya no sea necesaria dentro del sistema, ya que podría dejar de estar disponible para el reconocimiento.
 
@@ -225,11 +234,9 @@ Se recomienda eliminar una seña únicamente cuando ya no sea necesaria dentro d
 4. Verificar que la tabla vuelva a mostrar las señas base del modelo.
 5. Confirmar que el contador de señas activas se haya actualizado correctamente.
 
-![alt text](image-3.png)
+![alt text](RestaurarModelo.png)
 
 Esta función permite recuperar la configuración inicial del modelo cuando se han realizado cambios en las señas registradas.
-
-
 
 ## 13. Recomendaciones para mejorar el reconocimiento
 
@@ -319,4 +326,3 @@ El flujo recomendado para utilizar la aplicación es el siguiente:
 6. Enviar el mensaje a Telegram si la predicción es correcta.
 7. Consultar el historial si se desea validar el envío.
 8. Detener la cámara al finalizar.
-
