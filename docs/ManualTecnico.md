@@ -37,10 +37,11 @@ HandTalk AI es un sistema de reconocimiento de lenguaje de señas basado en land
 El proyecto utiliza una arquitectura modular en capas, organizada para separar las responsabilidades principales del sistema y facilitar su mantenimiento, pruebas y futuras mejoras. La solución se divide en módulos independientes que interactúan entre sí para capturar video en tiempo real, procesar la imagen, extraer características de la mano, realizar la predicción mediante un modelo de Machine Learning y mostrar el resultado al usuario.
 
 ### Diagrama de Componentes
+
 ![alt text](image.png)
-Perfecto, ahora tengo todo. Aquí está la sección para el manual:
 
 ## Flujo de Datos
+
 1. El navegador accede a la cámara con `getUserMedia`
 2. MediaPipe Tasks (JavaScript) detecta la mano en cada frame
 3. Se extraen 21 landmarks (63 floats: x, y, z por punto)
@@ -49,7 +50,8 @@ Perfecto, ahora tengo todo. Aquí está la sección para el manual:
 6. El backend carga el modelo y retorna `label`, `confidence`, `accepted`
 7. Si `confidence >= umbral` configurado, se muestra la predicción-
 8. El usuario acumula señas con ESPACIO y envía a Telegram
-![Descripción de la imagen](/docs/arquitecturasistema.png)
+   ![Descripción de la imagen](/docs/arquitecturasistema.png)
+
 ---
 
 ## Modelo de Machine Learning
@@ -60,12 +62,12 @@ El sistema evaluó cuatro algoritmos de clasificación y seleccionó automática
 
 ### Comparativa de modelos evaluados
 
-| Modelo | Accuracy | F1-Score | Tiempo entrenamiento |
-|---|---|---|---|
-| **KNN**  | 99.96% | 99.96% | 0.01s |
-| SVM | 99.96% | 99.96% | 85.94s |
-| Random Forest | 99.85% | 99.85% | 55.43s |
-| Logistic Regression | 99.85% | 99.85% | 8.00s |
+| Modelo              | Accuracy | F1-Score | Tiempo entrenamiento |
+| ------------------- | -------- | -------- | -------------------- |
+| **KNN**             | 99.96%   | 99.96%   | 0.01s                |
+| SVM                 | 99.96%   | 99.96%   | 85.94s               |
+| Random Forest       | 99.85%   | 99.85%   | 55.43s               |
+| Logistic Regression | 99.85%   | 99.85%   | 8.00s                |
 
 KNN y SVM obtuvieron exactamente el mismo accuracy y F1-Score, pero KNN fue seleccionado por su tiempo de entrenamiento significativamente menor (0.01s vs 85.94s).
 
@@ -83,6 +85,7 @@ Esta normalización hace el modelo invariante a la posición de la mano en la im
 ### Técnicas de aumento de datos
 
 El dataset fue enriquecido con dos técnicas:
+
 - **Espejo (mirroring):** cada muestra se duplicó generando su reflejo horizontal, permitiendo reconocer señas con ambas manos
 - **Aumentación de datos:** se generaron variaciones de cada muestra para mejorar la robustez del modelo
 
@@ -100,7 +103,6 @@ landmarks raw (cámara)
     → LabelEncoder.inverse_transform()
     → { label, confidence }
 ```
-Perfecto, ahora tengo todo. Aquí está la sección:
 
 ---
 
@@ -111,6 +113,7 @@ Perfecto, ahora tengo todo. Aquí está la sección:
 El dataset fue recolectado manualmente por el equipo usando la cámara web. El script `main.py` abre una ventana con la cámara en tiempo real y permite capturar muestras de cada seña de forma interactiva.
 
 **Proceso de captura:**
+
 1. Se selecciona la seña con las teclas numéricas (1-13)
 2. El operador posiciona la mano frente a la cámara
 3. Se presiona `S` para iniciar la captura automática
@@ -119,6 +122,7 @@ El dataset fue recolectado manualmente por el equipo usando la cámara web. El s
 6. El script pausa al completar cada clase y guarda en CSV
 
 **Parámetros de detección durante captura:**
+
 - Confianza mínima de detección: 90%
 - Confianza mínima de tracking: 70%
 - Solo 1 mano por frame
@@ -147,6 +151,7 @@ z = lm.z  # sin modificar
 ### Aumento de datos
 
 El dataset fue enriquecido con dos técnicas aplicadas durante el entrenamiento:
+
 - **Espejo (mirroring):** cada muestra se duplica generando su reflejo horizontal, permitiendo reconocer señas independientemente de la mano usada
 - **Aumentación:** se generaron variaciones adicionales por muestra para mejorar robustez
 
@@ -164,27 +169,27 @@ El modelo ganador (**KNN**) y todos los artefactos se guardan en `dataset/model_
 
 ### Scripts utilizados
 
-| Script | Función |
-|---|---|
-| `main.py` | Recolección interactiva del dataset con cámara |
+| Script      | Función                                             |
+| ----------- | --------------------------------------------------- |
+| `main.py`   | Recolección interactiva del dataset con cámara      |
 | `parche.py` | Corrige bug de MediaPipe en Windows con Python 3.11 |
 
 > **Nota:** El script de entrenamiento está integrado en el flujo del proyecto. Los artefactos entrenados (`model_test/`) se copian al servidor para ser usados en producción.
 
 ---
+
 ### Tecnologías principales
 
-| Tecnología | Uso |
-|---|---|
-| Python 3.11 | Lenguaje principal del backend |
-| FastAPI | Framework del servidor REST |
-| scikit-learn | Entrenamiento y evaluación del modelo ML |
-| MediaPipe (Python) | Detección de manos para recolección de dataset |
+| Tecnología           | Uso                                              |
+| -------------------- | ------------------------------------------------ |
+| Python 3.11          | Lenguaje principal del backend                   |
+| FastAPI              | Framework del servidor REST                      |
+| scikit-learn         | Entrenamiento y evaluación del modelo ML         |
+| MediaPipe (Python)   | Detección de manos para recolección de dataset   |
 | MediaPipe Tasks (JS) | Detección de manos en tiempo real en el frontend |
-| React + Vite | Interfaz de usuario |
-| Docker | Contenerización del backend |
-| Telegram Bot API | Envío de mensajes |
-
+| React + Vite         | Interfaz de usuario                              |
+| Docker               | Contenerización del backend                      |
+| Telegram Bot API     | Envío de mensajes                                |
 
 ## Requisitos Tecnicos
 
@@ -248,14 +253,14 @@ copy .env.example .env
 
 Variables disponibles:
 
-| Variable | Descripcion | Valor por defecto |
-|---|---|---|
-| MODEL_DIR | Ruta de los artefactos del modelo | ../ml/model |
-| CONFIDENCE_THRESHOLD | Umbral minimo para accepted=true | 0.8 |
-| TELEGRAM_BOT_TOKEN | Token del bot de Telegram | vacio |
-| TELEGRAM_CHAT_ID | Chat ID destino | vacio |
-| HOST | Host de FastAPI | 0.0.0.0 |
-| PORT | Puerto de FastAPI | 8000 |
+| Variable             | Descripcion                       | Valor por defecto |
+| -------------------- | --------------------------------- | ----------------- |
+| MODEL_DIR            | Ruta de los artefactos del modelo | ../ml/model       |
+| CONFIDENCE_THRESHOLD | Umbral minimo para accepted=true  | 0.8               |
+| TELEGRAM_BOT_TOKEN   | Token del bot de Telegram         | vacio             |
+| TELEGRAM_CHAT_ID     | Chat ID destino                   | vacio             |
+| HOST                 | Host de FastAPI                   | 0.0.0.0           |
+| PORT                 | Puerto de FastAPI                 | 8000              |
 
 ## Modulos del Sistema
 
@@ -303,11 +308,9 @@ Endpoints actuales:
 - GET /api/model/classes
 - POST /api/model/predict
 
-
 ### Modulo de Comunicacion (Telegram)
 
 Existe un servicio implementado en server/telegram_service.py para enviar mensajes por Bot API.
-
 
 ### Interfaz de Usuario
 
@@ -315,7 +318,6 @@ El proyecto tiene dos interfaces operativas actuales:
 
 - Interfaz visual de OpenCV para captura de dataset.
 - Interfaz de documentacion interactiva (Swagger UI) para la API.
-
 
 ## Flujo de Trabajo
 
@@ -414,4 +416,3 @@ ml/model.py muestra metricas de sesion (predicciones totales, aceptadas y tasa d
 ## Licencia
 
 Este proyecto se distribuye bajo la licencia indicada en el archivo LICENSE en la raiz del repositorio.
-
